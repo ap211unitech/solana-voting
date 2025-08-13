@@ -7,7 +7,6 @@ mod states;
 use anchor_lang::prelude::*;
 
 use instructions::*;
-use states::*;
 
 declare_id!("7svjAuxeHQrGvBjZa2uZuocKSXogXTdNHa3UYRpkLXKm");
 
@@ -41,23 +40,7 @@ pub mod voting_app {
         instructions::register_candidate(ctx, candidate_name, poll_id)
     }
 
-    pub fn vote(ctx: Context<CreateVote>, _candidate_name: String, _poll_id: u64) -> Result<()> {
-        let candidate = &mut ctx.accounts.candidate;
-        candidate.total_votes += 1;
-        Ok(())
+    pub fn vote(ctx: Context<CreateVote>, candidate_name: String, poll_id: u64) -> Result<()> {
+        instructions::vote(ctx, candidate_name, poll_id)
     }
-}
-
-#[derive(Accounts)]
-#[instruction(candidate_name: String, poll_id: u64)]
-pub struct CreateVote<'info> {
-    #[account(mut)]
-    pub signer: Signer<'info>,
-
-    #[account(
-        mut,
-        seeds = [b"candidate", poll_id.to_le_bytes().as_ref(), candidate_name.as_ref()],
-        bump
-    )]
-    pub candidate: Account<'info, Candidate>,
 }
