@@ -20,8 +20,8 @@ describe("Voting App", () => {
         pollId,
         "Your favorite cricket player?",
         "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since the 1500s",
-        new anchor.BN(startDate.getTime()),
-        new anchor.BN(endDate.getTime())
+        new anchor.BN(Math.floor(startDate.getTime() / 1000)),
+        new anchor.BN(Math.floor(endDate.getTime() / 1000))
       )
       .rpc();
   });
@@ -39,8 +39,12 @@ describe("Voting App", () => {
     expect(pollDetails.description).to.be.equal(
       `Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since the 1500s`
     );
-    expect(pollDetails.startDate.toNumber()).to.be.equal(startDate.getTime());
-    expect(pollDetails.endDate.toNumber()).to.be.equal(endDate.getTime());
+    expect(pollDetails.startDate.toNumber()).to.be.equal(
+      Math.floor(startDate.getTime() / 1000)
+    );
+    expect(pollDetails.endDate.toNumber()).to.be.equal(
+      Math.floor(endDate.getTime() / 1000)
+    );
     expect(pollDetails.totalCandidates.toNumber()).to.be.equal(0);
   });
 
@@ -85,11 +89,29 @@ describe("Voting App", () => {
     });
 
     describe("Vote", () => {
+      const signer2 = anchor.web3.Keypair.generate();
+      const signer3 = anchor.web3.Keypair.generate();
+
       before(async () => {
+        await anchor
+          .getProvider()
+          .connection.requestAirdrop(signer2.publicKey, 1000000000);
+        await anchor
+          .getProvider()
+          .connection.requestAirdrop(signer3.publicKey, 1000000000);
+
         await Promise.all([
           await program.methods.vote(CANDIDATE_1, pollId).rpc(),
-          await program.methods.vote(CANDIDATE_1, pollId).rpc(),
-          await program.methods.vote(CANDIDATE_2, pollId).rpc(),
+          await program.methods
+            .vote(CANDIDATE_1, pollId)
+            .accounts({ signer: signer2.publicKey })
+            .signers([signer2])
+            .rpc(),
+          await program.methods
+            .vote(CANDIDATE_2, pollId)
+            .accounts({ signer: signer3.publicKey })
+            .signers([signer3])
+            .rpc(),
         ]);
       });
 
@@ -125,6 +147,33 @@ describe("Voting App", () => {
         );
 
         expect(candidateDetails.totalVotes.toNumber()).to.be.equal(1);
+      });
+
+      it("Should fetch voter details", async () => {
+        const [voterPdaAccount] = anchor.web3.PublicKey.findProgramAddressSync(
+          [
+            Buffer.from("voter"),
+            pollId.toArrayLike(Buffer, "le", 8),
+            signer2.publicKey.toBuffer(),
+          ],
+          program.programId
+        );
+
+        const voterDetails = await program.account.voter.fetch(voterPdaAccount);
+
+        expect(voterDetails.account.toBase58()).to.be.equal(
+          signer2.publicKey.toBase58()
+        );
+        expect(voterDetails.candidateName).to.be.equal(CANDIDATE_1);
+        expect(voterDetails.pollId.toNumber()).to.be.equal(pollId.toNumber());
+      });
+
+      it("Should throw error if an account tries voting twice", async () => {
+        try {
+          await program.methods.vote(CANDIDATE_1, pollId).rpc();
+        } catch (err) {
+          expect(err.message).to.include("already in use");
+        }
       });
     });
   });
