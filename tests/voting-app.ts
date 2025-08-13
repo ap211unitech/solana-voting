@@ -3,19 +3,18 @@ import { Program } from "@coral-xyz/anchor";
 import { VotingApp } from "../target/types/voting_app";
 import { expect } from "chai";
 
-describe("voting-app", () => {
+describe("Voting App", () => {
   // Configure the client to use the local cluster.
   anchor.setProvider(anchor.AnchorProvider.env());
 
   const program = anchor.workspace.votingApp as Program<VotingApp>;
 
-  it("Create Poll", async () => {
-    // Add your test here.
-    const startDate = new Date();
-    const endDate = new Date(startDate);
-    endDate.setDate(startDate.getDate() + 7); // 7 days expiry
-    const pollId = new anchor.BN(1);
+  const pollId = new anchor.BN(1);
+  const startDate = new Date();
+  const endDate = new Date(startDate);
+  endDate.setDate(startDate.getDate() + 7); // 7 days expiry
 
+  before(async () => {
     await program.methods
       .createPoll(
         pollId,
@@ -25,7 +24,9 @@ describe("voting-app", () => {
         new anchor.BN(endDate.getTime())
       )
       .rpc();
+  });
 
+  it("Should create poll", async () => {
     const [pollAddress] = anchor.web3.PublicKey.findProgramAddressSync(
       [Buffer.from("poll"), pollId.toArrayLike(Buffer, "le", 8)],
       program.programId
@@ -41,5 +42,46 @@ describe("voting-app", () => {
     expect(pollDetails.startDate.toNumber()).to.be.equal(startDate.getTime());
     expect(pollDetails.endDate.toNumber()).to.be.equal(endDate.getTime());
     expect(pollDetails.totalCandidates.toNumber()).to.be.equal(0);
+  });
+
+  describe("Create Candidate", () => {
+    const CANDIDATE_1 = "AB de Villiers";
+    const CANDIDATE_2 = "Virat Kohli";
+
+    before(async () => {
+      await Promise.all([
+        await program.methods.createCandidate(CANDIDATE_1, pollId).rpc(),
+        await program.methods.createCandidate(CANDIDATE_2, pollId).rpc(),
+      ]);
+    });
+
+    it("Should create candidates for poll", async () => {
+      const [pollAddress] = anchor.web3.PublicKey.findProgramAddressSync(
+        [Buffer.from("poll"), pollId.toArrayLike(Buffer, "le", 8)],
+        program.programId
+      );
+
+      const [candidateAccount] = anchor.web3.PublicKey.findProgramAddressSync(
+        [
+          Buffer.from("candidate"),
+          pollId.toArrayLike(Buffer, "le", 8),
+          Buffer.from(CANDIDATE_1),
+        ],
+        program.programId
+      );
+
+      const pollDetails = await program.account.poll.fetch(pollAddress);
+      const candidateDetails = await program.account.candidate.fetch(
+        candidateAccount
+      );
+
+      expect(pollDetails.totalCandidates.toNumber()).to.be.equal(2);
+
+      expect(candidateDetails.name).to.be.equal(CANDIDATE_1);
+      expect(candidateDetails.totalVotes.toNumber()).to.be.equal(0);
+      expect(candidateDetails.poll.toBase58()).to.be.equal(
+        pollAddress.toBase58()
+      );
+    });
   });
 });
