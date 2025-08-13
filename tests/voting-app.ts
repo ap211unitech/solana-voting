@@ -50,8 +50,8 @@ describe("Voting App", () => {
 
     before(async () => {
       await Promise.all([
-        await program.methods.createCandidate(CANDIDATE_1, pollId).rpc(),
-        await program.methods.createCandidate(CANDIDATE_2, pollId).rpc(),
+        await program.methods.registerCandidate(CANDIDATE_1, pollId).rpc(),
+        await program.methods.registerCandidate(CANDIDATE_2, pollId).rpc(),
       ]);
     });
 

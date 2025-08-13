@@ -8,9 +8,6 @@ pub enum ErrorCode {
     #[msg("Voter cannot vote twice")]
     VoterAlreadyVoted,
 
-    #[msg("Candidate cannot register twice")]
-    CandidateAlreadyRegistered,
-
     #[msg("Start date cannot be greater than end date")]
     InvalidDates,
 
