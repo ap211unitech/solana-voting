@@ -2,12 +2,6 @@ use anchor_lang::prelude::*;
 
 #[error_code]
 pub enum ErrorCode {
-    #[msg("Poll counter cannot be less than zero")]
-    PollCounterUnderflow,
-
-    #[msg("Voter cannot vote twice")]
-    VoterAlreadyVoted,
-
     #[msg("Start date cannot be greater than end date")]
     InvalidDates,
 
