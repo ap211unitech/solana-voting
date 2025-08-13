@@ -83,5 +83,49 @@ describe("Voting App", () => {
         pollAddress.toBase58()
       );
     });
+
+    describe("Vote", () => {
+      before(async () => {
+        await Promise.all([
+          await program.methods.vote(CANDIDATE_1, pollId).rpc(),
+          await program.methods.vote(CANDIDATE_1, pollId).rpc(),
+          await program.methods.vote(CANDIDATE_2, pollId).rpc(),
+        ]);
+      });
+
+      it("Should vote for candidate 1", async () => {
+        const [candidateAccount] = anchor.web3.PublicKey.findProgramAddressSync(
+          [
+            Buffer.from("candidate"),
+            pollId.toArrayLike(Buffer, "le", 8),
+            Buffer.from(CANDIDATE_1),
+          ],
+          program.programId
+        );
+
+        const candidateDetails = await program.account.candidate.fetch(
+          candidateAccount
+        );
+
+        expect(candidateDetails.totalVotes.toNumber()).to.be.equal(2);
+      });
+
+      it("Should vote for candidate 2", async () => {
+        const [candidateAccount] = anchor.web3.PublicKey.findProgramAddressSync(
+          [
+            Buffer.from("candidate"),
+            pollId.toArrayLike(Buffer, "le", 8),
+            Buffer.from(CANDIDATE_2),
+          ],
+          program.programId
+        );
+
+        const candidateDetails = await program.account.candidate.fetch(
+          candidateAccount
+        );
+
+        expect(candidateDetails.totalVotes.toNumber()).to.be.equal(1);
+      });
+    });
   });
 });
