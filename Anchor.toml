@@ -6,7 +6,7 @@ resolution = true
 skip-lint = false
 
 [programs.localnet]
-voting_app = "5H4f782e8FstMdfrihrkmno2QcZrV1seffjELq1cvXea"
+voting_app = "7svjAuxeHQrGvBjZa2uZuocKSXogXTdNHa3UYRpkLXKm"
 
 [registry]
 url = "https://api.apr.dev"
