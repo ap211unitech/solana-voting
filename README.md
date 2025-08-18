@@ -8,11 +8,13 @@ This program allows users to **create polls**, **register candidates**, and **ca
 ## 📜 Overview
 
 The program supports:
+
 - **Poll creation** with title, description, start, and end dates.
 - **Candidate registration** for specific polls.
 - **Voting** for registered candidates in an active poll.
 
 All actions are verified on-chain, ensuring:
+
 - **Transparency** – votes and candidates are immutable once recorded.
 - **Fairness** – no double-voting, and votes are counted only within the poll duration.
 
@@ -40,8 +42,8 @@ src/
 ### 2. Clone Repository
 
 ```
-git clone https://github.com/ap211unitech/voting-app.git
-cd voting-app
+git clone https://github.com/ap211unitech/solana-voting.git
+cd solana-voting
 ```
 
 ### 3. Build Program
